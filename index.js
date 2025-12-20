@@ -13,52 +13,66 @@ dotenv.config();
 
 const app = express();
 
-// ✅ CORS setup
+/* =========================
+   ✅ CORS CONFIG (FIXED)
+========================= */
 const allowedOrigins = [
-  "http://localhost:5173",      // your local frontend port
-  "https://sai-ecom.netlify.app" // deployed frontend
+  "http://localhost:5173",
+  "https://sai-ecom.netlify.app",
 ];
 
-app.use(cors({
-  origin: function(origin, callback) {
-    // allow requests with no origin like Postman
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.indexOf(origin) === -1) {
-      const msg = `❌ The CORS policy for this site does not allow access from the specified origin.`;
-      return callback(new Error(msg), false);
-    }
-    return callback(null, true);
-  },
-  credentials: true, // allow cookies/auth headers
-}));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // allow server-to-server / Postman
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
+// IMPORTANT: allow preflight
+app.options("*", cors());
 
 app.use(express.json());
 
-// Routes
+/* =========================
+   ROUTES
+========================= */
 app.use("/api/users", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admins", adminRoutes);
 
-// Root route
 app.get("/", (req, res) => {
   res.send("API is running...");
 });
 
-// MongoDB connection
+/* =========================
+   DB + SERVER
+========================= */
 const connectDB = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
-    console.log("✅ MongoDB connected successfully");
+    console.log("✅ MongoDB connected");
   } catch (error) {
-    console.error("❌ MongoDB connection error:", error.message);
+    console.error("❌ MongoDB error:", error.message);
     process.exit(1);
   }
 };
+
 connectDB();
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () =>
-  console.log(`Server running on http://localhost:${PORT}`)
-);
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
